@@ -1,0 +1,20 @@
+{
+ "commit": "520151adce5f1c33c10b8e722ee9bedef9f860f8c20bb77a8ed178c5aead394f",
+ "plan": "158541e359cbff07",
+ "files": {
+  "skills/local-llm/SKILL.md": "absent",
+  "skills/local-llm/scripts/localllm.py": "absent",
+  "skills/local-llm/scripts/llm": "absent",
+  "skills/local-llm/references/shortlist.json": "absent",
+  "skills/local-llm/references/advice-schema.json": "absent",
+  "skills/local-llm/references/harnesses.md": "absent",
+  "skills/local-llm/references/tuning.md": "absent",
+  "skills/local-llm/assets/agent-instructions.md": "absent",
+  "tests/test_localllm.py": "absent",
+  "tests/fixtures/localllm": "absent",
+  "README.md": "e708b6f27a73ee76",
+  "tests/helpers.py": "132bfd5562345a2e",
+  "tests/run.py": "bb6add87987fb3cb",
+  ".claude/skills/install-skills/scripts/install.py": "decc2a3c52b0db59"
+ }
+}

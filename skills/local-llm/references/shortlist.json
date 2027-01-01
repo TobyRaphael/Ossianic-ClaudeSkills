@@ -1,0 +1,87 @@
+{
+ "date": "2027-01-01",
+ "source": "Hugging Face file listings; nothing here has been benchmarked yet",
+ "models": [
+  {
+   "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+   "quant": "UD-Q4_K_M",
+   "bytes": 22134528992,
+   "moe": true,
+   "abliterated": false,
+   "family": "qwen3.6-35b-a3b",
+   "note": "First choice to try on 8 GB VRAM with 32 GB RAM."
+  },
+  {
+   "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+   "quant": "UD-Q3_K_M",
+   "bytes": 16600710112,
+   "moe": true,
+   "abliterated": false,
+   "family": "qwen3.6-35b-a3b",
+   "note": "Smaller quantisation, for more room for context."
+  },
+  {
+   "repo": "mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF",
+   "quant": "Q4_K_M",
+   "bytes": 21166758784,
+   "moe": true,
+   "abliterated": true,
+   "family": "qwen3.6-35b-a3b",
+   "note": "Abliterated build of the above."
+  },
+  {
+   "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+   "quant": "UD-Q3_K_XL",
+   "bytes": 30881001778,
+   "moe": true,
+   "abliterated": false,
+   "family": "qwen4-35b-a3b",
+   "note": "Newer. Split in two; the 11.5 GB part may be read from disk as needed, which has not been checked."
+  },
+  {
+   "repo": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF",
+   "quant": "UD-Q4_K_M",
+   "bytes": 35184587040,
+   "moe": true,
+   "abliterated": true,
+   "family": "qwen4-35b-a3b",
+   "note": "Large; for machines with more memory."
+  },
+  {
+   "repo": "ggml-org/gpt-oss-20b-GGUF",
+   "quant": "MXFP4",
+   "bytes": 12109566624,
+   "moe": true,
+   "abliterated": false,
+   "family": "gpt-oss-20b",
+   "note": "Smaller MoE with dependable tool calls."
+  },
+  {
+   "repo": "mradermacher/gpt-oss-20b-abliterated-GGUF",
+   "quant": "Q4_K_M",
+   "bytes": 15805137536,
+   "moe": true,
+   "abliterated": true,
+   "family": "gpt-oss-20b",
+   "note": "Abliterated build of the above."
+  },
+  {
+   "repo": "ornith-ai/Ornith-1.5-9B-GGUF",
+   "quant": "Q4_K_M",
+   "bytes": 5780090816,
+   "moe": false,
+   "abliterated": false,
+   "family": "ornith-1.5-9b",
+   "note": "Dense; for small machines or when speed matters most."
+  },
+  {
+   "repo": "mradermacher/Ornith-1.5-9B-uncensored-GGUF",
+   "quant": "Q4_K_M",
+   "bytes": 5629109408,
+   "moe": false,
+   "abliterated": true,
+   "family": "ornith-1.5-9b",
+   "note": "Uncensored build of the above."
+  }
+ ]
+}
