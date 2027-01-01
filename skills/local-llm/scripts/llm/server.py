@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional
 
-from . import common
+from . import common, guard
 
 PORT = 1234
 IDLE = 3600
@@ -196,6 +196,9 @@ def command(a, result: common.Result) -> None:
     state = common.state()
     if a.verb == "start":
         start(state, result)
+        reminder = guard.due(state)
+        if reminder:
+            result.warn(reminder)
     elif a.verb == "stop":
         stop(state, a.keep_app, result)
     else:

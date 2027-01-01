@@ -130,3 +130,5 @@ or withdrawn (no longer matters: say why). Silence is not confirmation.
 - Abliterated model downloaded and checksummed, not tuned: Claude Code killed the run for low system memory. Do not run it as a background task; close other applications first.
 - All three skills installed to `~/.claude/skills`. OpenCode reads them from there; `agent configure` now hides claude.ai-synced skills and denies the local model `localllm advice` and `tune`. Checked: the local model listed, loaded and ran `workitem`.
 - With the llama.cpp backend, Verification 4 (a UI change shows in drift) does not apply as written: the LM Studio UI does not control the running server.
+- Added auto mode (user asked): `agent configure --auto`, `assets/guard.js`, on for this machine. Verified on OpenCode 2.7.0 with Qwen3.6: loads, allows reads and edits, model judges the unclear, `rm` asks. Not seen: the prompt as shown in the interactive window.
+- SKILL.md setup steps now cover auto mode choice, the end-to-end check and the lessons from this machine; installed.
