@@ -24,6 +24,24 @@ def runtime_dir() -> Path:
     return common.state_home() / "runtime"
 
 
+GUARD_MARK = "// local-llm auto mode."
+
+
+def guard_path() -> Path:
+    return config_dir() / "plugins" / "local-llm-guard.js"
+
+
+def guard_source(state: Dict[str, Any]) -> str:
+    """The auto-mode plugin with this setup's model filled in."""
+    provider = "llamacpp" if state.get("backend") == "llamacpp" else "lmstudio"
+    settings = {"model": {"providerID": provider, "id": state["model"]["key"]}, "timeoutMs": 60000,
+                "baseURL": f"http://127.0.0.1:{state.get('port', server.PORT)}/v1",
+                "log": (common.state_home() / "guard.log").as_posix(),
+                "allow": (common.state_home() / "guard-allow.json").as_posix()}
+    text = (common.skill_dir() / "assets" / "guard.js").read_text(encoding="utf-8")
+    return text.replace("__SETTINGS__", json.dumps(settings))
+
+
 def synced_skills() -> List[str]:
     """Skills copied down from a claude.ai account. OpenCode finds them under ~/.claude/skills, but they drive
     tools that only Claude has, and their descriptions take up context."""
@@ -115,7 +133,7 @@ def refresh_runtime() -> None:
                           (common.skill_dir() / "assets" / "agent-instructions.md").read_text(encoding="utf-8"))
 
 
-def configure(apply: bool, result: common.Result) -> None:
+def configure(apply: bool, result: common.Result, auto: Optional[bool] = None) -> None:
     state = common.state()
     if not state.get("model"):
         raise common.Problem("nothing is set up yet. Choose a model and run `tune` first.")
@@ -134,9 +152,19 @@ def configure(apply: bool, result: common.Result) -> None:
     merged, ours, conflicts = merge(have, want, owned)
     for c in conflicts:
         result.warn(c)
-    result.data = {"config": str(path), "applied": apply, "changes": ours}
+    if auto is None:  # no flag: stay as it was
+        auto = bool((state.get("agent") or {}).get("auto"))
+    guard = guard_path()
+    theirs = guard.exists() and not guard.read_text(encoding="utf-8", errors="replace").startswith(GUARD_MARK)
+    if auto and theirs:
+        raise common.Problem(f"{guard} exists and is not ours, so it was not replaced. Move it and run this again.")
+    result.data = {"config": str(path), "applied": apply, "changes": ours, "auto": auto}
     result.action("write the OpenCode configuration", path=str(path))
     result.action("copy the tool server and instructions", path=str(common.state_home()))
+    if auto:
+        result.action("write the auto-mode plugin", path=str(guard))
+    elif guard.exists() and not theirs:
+        result.action("remove the auto-mode plugin", path=str(guard))
     if not apply:
         return
     refresh_runtime()
@@ -148,7 +176,11 @@ def configure(apply: bool, result: common.Result) -> None:
         common.write_json(path, merged)
     kept = {k: v for k, v in owned.items()  # forget the other backend's provider after a switch
             if not k.startswith("providers.") or k.split(".")[1] in want["providers"]}
-    state["agent"] = {"config_path": str(path), "owned": {**kept, **ours}}
+    if auto:
+        common.write_text(guard, guard_source(state))
+    elif guard.exists() and not theirs:
+        guard.unlink()
+    state["agent"] = {"config_path": str(path), "owned": {**kept, **ours}, "auto": auto}
     common.save_state(state)
 
 
@@ -169,6 +201,6 @@ def show(result: common.Result) -> None:
 
 def command(a, result: common.Result) -> None:
     if a.verb == "configure":
-        configure(a.apply, result)
+        configure(a.apply, result, a.auto)
     else:
         show(result)

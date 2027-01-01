@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import VERSION, agent, common, models, server
+from . import VERSION, agent, common, guard, models, server
 
 
 def listening(port: int) -> List[str]:
@@ -72,6 +72,10 @@ def check(state: Dict[str, Any]) -> List[Dict[str, Any]]:
     for address in listening(state.get("port", server.PORT)):
         if address not in ("127.0.0.1", "[::1]", "::1", "localhost"):
             differs("bind address (reachable from the network)", "127.0.0.1", address)
+    if (state.get("agent") or {}).get("auto"):
+        guard = agent.guard_path()
+        if not guard.is_file() or guard.read_text(encoding="utf-8", errors="replace") != agent.guard_source(state):
+            differs("auto mode plugin", "as written by this skill", "changed" if guard.is_file() else "missing")
     owned = (state.get("agent") or {}).get("owned") or {}
     if owned:
         config = common.read_json(agent.config_path())
@@ -103,6 +107,8 @@ def adopt(state: Dict[str, Any], items: List[Dict[str, Any]]) -> None:
             state["versions"]["lms"] = actual
         elif what == "loaded model" and isinstance(actual, str):
             state["model"] = {"key": actual, **{k: v for k, v in models.find(actual).items() if k in ("repo", "path")}}
+        elif what == "auto mode plugin":
+            state["agent"]["auto"] = False  # it is the user's now, or gone
         elif what.startswith("OpenCode "):
             path = what[len("OpenCode "):]
             if path in ("permissions", "instructions"):
@@ -117,6 +123,9 @@ def command(a, result: common.Result) -> None:
         result.data = {"set_up": False, "differences": []}
         return
     items = check(state)
+    reminder = guard.due(state)
+    if reminder:
+        result.warn(reminder)
     result.data = {"set_up": True, "differences": items}
     if a.adopt:
         adopt(state, items)

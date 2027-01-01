@@ -421,6 +421,51 @@ class Agent(Base):
         self.cli("agent", "configure", "--apply")
         self.assertEqual(json.loads(self.config().read_text()), got, "running twice changes nothing")
 
+    def test_auto_mode_is_kept_until_turned_off(self):
+        self.set_up()
+        guard = self.home / ".config" / "opencode" / "plugins" / "local-llm-guard.js"
+        self.cli("agent", "configure", "--apply")
+        self.assertFalse(guard.exists())
+        self.cli("agent", "configure", "--auto", "--apply")
+        self.assertNotIn("__SETTINGS__", guard.read_text(encoding="utf-8"))
+        self.cli("agent", "configure", "--apply")  # no flag: stays on
+        self.assertTrue(guard.exists())
+        guard.write_bytes(guard.read_bytes() + b"// edited\n")
+        found = [d["what"] for d in self.cli("drift")["data"]["differences"]]
+        self.assertIn("auto mode plugin", found)
+        self.cli("agent", "configure", "--ask", "--apply")
+        self.assertFalse(guard.exists())
+        guard.write_bytes(b"// someone else's\n")
+        self.cli("agent", "configure", "--auto", "--apply", code=1)
+        self.assertEqual(guard.read_bytes(), b"// someone else's\n")
+
+    def test_guard_review_and_additions(self):
+        self.set_up()
+        log = self.home / ".local-llm" / "guard.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        rows = []
+        for i, (command, reply) in enumerate([("gen.sh --schema user", "once"), ("gen.sh --schema order", "always"),
+                                              ("gen.sh --schema order", "always"), ("python x.py", "reject")]):
+            rows.append({"time": f"2020-01-0{i + 1}T00:00:00.000Z", "resource": command, "now": "ask", "why": "unknown"})
+            rows.append({"time": f"2020-01-0{i + 1}T00:00:01.000Z", "reply": reply, "id": f"per_{i}", "action": "shell",
+                         "resources": [command], "project": str(self.home)})
+        rows.append(rows[1])  # a second plugin copy saw the same answer
+        log.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        group, = self.cli("guard", "review")["data"]["groups"]
+        self.assertEqual((group["suggested"], group["once"], group["always"]), ("gen.sh --schema *", 1, 2))
+        self.assertIn("review", " ".join(self.cli("drift")["warnings"]))
+        for bad in ("*", "python *", "git **", "mytool **", "npm"):
+            self.cli("guard", "allow", bad, "--everywhere", "--apply", code=1)
+        allow = self.home / ".local-llm" / "guard-allow.json"
+        self.cli("guard", "allow", group["suggested"], "--everywhere")
+        self.assertFalse(allow.exists())
+        self.cli("guard", "allow", group["suggested"], "--everywhere", "--apply")
+        self.assertEqual(json.loads(allow.read_text())[0]["pattern"], "gen.sh --schema *")
+        self.cli("guard", "reviewed")
+        self.assertEqual(self.cli("guard", "review")["data"]["groups"], [])
+        self.cli("guard", "remove", group["suggested"], "--apply")
+        self.assertEqual(json.loads(allow.read_text()), [])
+
     def test_commented_config_is_left_alone(self):
         self.set_up()
         self.put(".config/opencode/opencode.jsonc", b"{ // mine\n}")
