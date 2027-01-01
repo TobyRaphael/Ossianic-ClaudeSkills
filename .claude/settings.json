@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gh pr merge:*)",
+      "PowerShell(gh pr merge:*)",
+      "Bash(git push origin main:*)",
+      "PowerShell(git push origin main:*)"
+    ]
+  }
+}
